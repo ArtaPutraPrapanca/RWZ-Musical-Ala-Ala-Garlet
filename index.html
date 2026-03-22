@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Garlet Music</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+
+        /* ========================================
+           LOGIN & REGISTER SCREENS
+        ======================================== */
+        #auth-screen {
+            position: fixed; inset: 0; z-index: 9999;
+            background: #fff;
+            display: flex; justify-content: center; align-items: flex-start;
+            padding: 20px;
+            overflow-y: auto;
+            transition: opacity 0.5s ease;
+        }
+        #auth-screen.hidden { opacity: 0; pointer-events: none; }
+
+        .auth-container { width: 100%; max-width: 450px; display: none; padding-top: 40px; padding-bottom: 40px; }
+        .auth-container.active { display: block; }
+
+        .auth-header { text-align: center; margin-bottom: 35px; }
+        .auth-logo-circle {
+            background-color: #f2a922;
+            width: 75px; height: 75px; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            margin: 0 auto 18px;
+        }
+        .auth-logo-circle svg { fill: white; }
+
+        .auth-h1 { font-size: 30px; font-weight: 800; color: #000; margin-bottom: 8px; }
+        .auth-sub { color: #666; font-size: 16px; font-weight: 700; margin-bottom: 0; text-align: center; }
+
+        .auth-card, .auth-card-reg {
+            background: #fff; border: 2px solid #666;
+            border-radius: 28px; padding: 30px 24px;
+        }
+
+        .auth-input-group { margin-bottom: 22px; position: relative; }
+        .auth-label { display: block; font-weight: 700; font-size: 15px; color: #000; margin-bottom: 12px; }
+
+        .auth-input-wrap { position: relative; display: flex; align-items: center; }
+        .auth-field-icon { position: absolute; left: 18px; display: flex; align-items: center; }
+
+        .auth-input {
+            width: 100%; padding: 16px 16px 16px 52px;
+            border: 2px solid #000; border-radius: 16px;
+            font-size: 17px; color: #000; outline: none;
+            font-family: 'Inter', sans-serif;
+        }
+        .auth-input::placeholder { color: #000; opacity: 0.4; font-weight: 600; }
+        .auth-eye { position: absolute; right: 18px; cursor: pointer; display: flex; align-items: center; }
+
+        .auth-btn {
+            width: 100%; background-color: #f2a922;
+            border: none; padding: 18px; border-radius: 16px;
+            font-size: 17px; font-weight: 800; color: #000;
+            margin-top: 5px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            transition: opacity 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+        .auth-btn:active { opacity: 0.85; }
+        .auth-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        .auth-footer { text-align: center; margin-top: 30px; font-size: 15px; font-weight: 600; color: #000; }
+        .auth-footer span { color: #f2a922; font-weight: 800; cursor: pointer; }
+
+        /* Email alert */
+        .email-alert {
+            position: absolute; top: 100%; left: 0;
+            background: #fff; color: #ff4d4d;
+            padding: 10px 15px; border-radius: 12px;
+            font-size: 13px; font-weight: 800;
+            border: 2px solid #000; display: none;
+            z-index: 10; margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .email-alert::before {
+            content: ''; position: absolute; top: -8px; left: 24px;
+            border-left: 8px solid transparent; border-right: 8px solid transparent;
+            border-bottom: 8px solid #000;
+        }
+        .email-alert::after {
+            content: ''; position: absolute; top: -5px; left: 24px;
+            border-left: 8px solid transparent; border-right: 8px solid transparent;
+            border-bottom: 8px solid #fff;
+        }
+
+        /* Password requirements */
+        .req-container { max-height: 0; overflow: hidden; transition: all 0.5s ease; }
+        .req-container.show { max-height: 200px; margin-bottom: 20px; margin-top: 10px; }
+        .req-title { font-size: 14px; font-weight: 800; margin-bottom: 10px; }
+        .req-item { display: flex; align-items: center; font-size: 13px; font-weight: 600; color: #888; margin-bottom: 6px; }
+        .req-item.met { color: #2e7d32; }
+        .check-dot { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #ccc; margin-right: 10px; flex-shrink:0; }
+        .req-item.met .check-dot { background: #2e7d32; border-color: #2e7d32; }
+
+        /* Loading spinner inside button */
+        .spin-ring {
+            width: 20px; height: 20px;
+            border: 3px solid rgba(0,0,0,0.2);
+            border-top-color: #000;
+            border-radius: 50%;
+            animation: spinR 0.7s linear infinite;
+            display: none;
+        }
+        @keyframes spinR { to { transform: rotate(360deg); } }
+
+        /* ========================================
+           LOADING TRANSITION OVERLAY
+        ======================================== */
+        #loading-screen {
+            position: fixed; inset: 0; z-index: 9998;
+            background: #f3b137;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center; gap: 24px;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.35s ease;
+        }
+        #loading-screen.show { opacity: 1; pointer-events: all; }
+        #loading-screen.hide { opacity: 0; pointer-events: none; }
+
+        .load-logo-circle {
+            width: 80px; height: 80px; border-radius: 50%;
+            background: white;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+        }
+        .load-logo-circle svg { fill: #f3b137; }
+        .load-title { font-size: 22px; font-weight: 800; color: white; letter-spacing: 0.5px; }
+        .load-bar-wrap {
+            width: 180px; height: 4px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 4px; overflow: hidden;
+        }
+        .load-bar {
+            height: 100%; width: 0%;
+            background: white; border-radius: 4px;
+            transition: width linear;
+        }
+    </style>
+    <style>
+        :root {
+            /* Light Mode (Default) */
+            --primary-gold: #f3b137;
+            --bg-page: #f9f9f9;
+            --bg-card: #ffffff;
+            --text-dark: #333333;
+            --text-gray: #888888;
+            --card-border: #f0f0f0;
+            --input-border: #eeeeee;
+            --header-icon-color: #333333;
+            
+            --key-binding-bg: rgba(0, 0, 0, 0.4);
+            --key-binding-text: white;
+            
+            --card-shadow: 0 8px 24px rgba(0,0,0,0.06);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            
+            /* Scan specific */
+            --scan-border: #000000;
+            --scan-orange-light: #fff8e1;
+            --scan-connect-btn: #f3b137;
+        }
+
+        /* --- Dark Mode Variables --- */
+        [data-theme="dark"] {
+            --bg-page: #121212;
+            --bg-card: #1e1e1e;
+            --text-dark: #f5f5f5;
+            --text-gray: #aaaaaa;
+            --card-border: #333333;
+            --input-border: #444444;
+            --header-icon-color: #f5f5f5;
+            
+            --key-binding-bg: rgba(255, 255, 255, 0.4);
+            --key-binding-text: #121212;
+            
+            --card-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            
+            --scan-border: #555555;
+            --scan-orange-light: #2a1f0a;
+            --scan-connect-btn: #f3b137;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-dark);
+            overflow: hidden; /* Kunci body agar tidak bergerak */
+            height: 100vh;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        /* --- Header Area --- */
+        header {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-card);
+            transition: var(--transition);
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--primary-gold);
+            font-weight: 700;
+            font-size: 1.15rem;
+        }
+
+        .header-icons {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-icons i {
+            font-size: 1.1rem;
+            color: var(--header-icon-color);
+            transition: var(--transition);
+        }
+        
+        #dark-mode-toggle {
+            position: relative;
+            cursor: pointer;
+        }
+        
+        #dark-mode-toggle .letter-a {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.55rem;
+            font-weight: 900;
+            color: var(--header-icon-color);
+        }
+
+        .user-avatar {
+            width: 34px;
+            height: 34px;
+            background: var(--primary-gold);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        /* --- Navigation Tabs (Top) --- */
+        nav {
+            display: flex;
+            justify-content: space-around;
+            padding: 10px;
+            background: var(--bg-card);
+            margin-bottom: 20px;
+            transition: var(--transition);
+        }
+
+        .tab-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border: none;
+            background: transparent;
+            color: var(--text-gray);
+            cursor: pointer;
+            border-radius: 25px;
+            transition: var(--transition);
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+        
+        .tab-btn i {
+            color: var(--text-gray);
+        }
+
+        .tab-btn.active {
+            background: var(--bg-card);
+            color: var(--primary-gold);
+            box-shadow: var(--card-shadow);
+            border: 1px solid rgba(243, 177, 55, 0.2);
+        }
+        
+        .tab-btn.active i {
+            color: var(--primary-gold);
+        }
+
+        /* --- Main Content Area (Swipe Container) --- */
+        .swipe-container {
+            overflow-x: hidden;
+            touch-action: pan-y; /* Izinkan scroll vertikal, cegah horizontal agar tidak konflik */
+            height: calc(100vh - 140px); /* Sesuaikan dengan header + nav + bottom player */
+            position: relative;
+        }
+
+        .content-wrapper {
+            display: flex;
+            width: 100%;
+            transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1);
+            will-change: transform;
+        }
+
+        .content-section {
+            flex: 0 0 100%;
+            width: 100%;
+            overflow-y: auto;
+            padding: 0 20px 20px 20px;
+            scrollbar-width: thin;
+        }
+
+        /* Custom scroll untuk konten */
+        .content-section::-webkit-scrollbar {
+            width: 4px;
+        }
+        .content-section::-webkit-scrollbar-track {
+            background: var(--card-border);
+            border-radius: 4px;
+        }
+        .content-section::-webkit-scrollbar-thumb {
+            background: var(--primary-gold);
+            border-radius: 4px;
+        }
+
+        /* --- Card Styles --- */
+        .card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid var(--card-border);
+            box-shadow: var(--card-shadow);
+            transition: var(--transition);
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card-header i {
+            color: var(--primary-gold);
+            font-size: 1.6rem;
+            margin-top: 3px;
+        }
+
+        .card-header h2 {
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+        }
+
+        .card-header p {
+            font-size: 0.9rem;
+            color: var(--text-gray);
+            line-height: 1.5;
+        }
+
+        /* --- Form Elements (Upload Section) --- */
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-weight: bold; font-size: 0.9rem; margin-bottom: 8px; }
+        input[type="text"] {
+            width: 100%; padding: 16px;
+            border: 2px solid var(--input-border);
+            border-radius: 12px; font-size: 1rem;
+            background: var(--bg-card); color: var(--text-dark);
+            transition: var(--transition);
+        }
+        input:focus { outline: none; border-color: var(--primary-gold); }
+        
+        .file-upload {
+            border: 2px solid var(--input-border); border-radius: 12px;
+            padding: 12px; display: flex; align-items: center; gap: 10px;
+            background: var(--bg-card);
+        }
+        .btn-choose { padding: 8px 15px; background: rgba(0,0,0,0.05); border: none; border-radius: 8px; font-weight: 500; color: var(--text-dark); }
+        [data-theme="dark"] .btn-choose { background: rgba(255,255,255,0.08); color: var(--text-gray); }
+
+        .btn-main { width: 100%; padding: 16px; border-radius: 30px; border: none; background: #e0e0e0; color: #888; font-weight: 600; font-size: 1rem; margin-top: 15px; cursor: pointer; }
+        [data-theme="dark"] .btn-main { background: #333333; color: #666; }
+        
+        .btn-reset { width: 100%; padding: 14px; background: transparent; border: 1px solid var(--input-border); border-radius: 30px; margin-top: 15px; font-weight: 600; color: var(--text-dark); cursor: pointer; }
+
+        /* --- Piano Section --- */
+        .piano-controls { display: flex; gap: 10px; margin-bottom: 20px; }
+        .piano-toggle-btn { padding: 6px 18px; border-radius: 20px; border: 1px solid var(--card-border); background: var(--bg-card); color: var(--text-gray); font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: var(--transition); }
+        .piano-toggle-btn.active { border-color: var(--primary-gold); background: #fff9ed; color: var(--primary-gold); }
+        [data-theme="dark"] .piano-toggle-btn.active { background: #2a1f0a; }
+
+        .piano-container { transition: var(--transition); }
+        .piano-keys { display: flex; gap: 4px; height: 260px; margin: 20px 0; }
+        
+        .key { flex: 1; border-radius: 12px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 22px; cursor: pointer; position: relative; transition: transform 0.1s; }
+        .key:active { transform: scale(0.96); opacity: 0.8; }
+        
+        .key .not-text { font-size: 1.15rem; font-weight: 700; color: white; margin-bottom: 6px; }
+        .key .binding-circle { width: 26px; height: 26px; border-radius: 50%; background: var(--key-binding-bg); color: var(--key-binding-text); display: flex; justify-content: center; align-items: center; font-size: 0.8rem; font-weight: 700; transition: var(--transition); }
+
+        .key.do { background: #e91e63; }
+        .key.re { background: #ff5722; }
+        .key.mi { background: #ffc107; }
+        .key.fa { background: #4caf50; }
+        .key.sol { background: #03a9f4; }
+        .key.la { background: #673ab7; }
+
+        .piano-keys.notes-12 { gap: 1px; }
+        .notes-12 .key { border-radius: 6px; padding-bottom: 15px; }
+        .notes-12 .not-text { font-size: 0.9rem; margin-bottom: 4px; }
+        .notes-12 .binding-circle { width: 20px; height: 20px; font-size: 0.7rem; }
+        
+        .notes-12 .key:nth-child(n+7).do { background: #ce1a58; }
+        .notes-12 .key:nth-child(n+7).re { background: #e64d1c; }
+        .notes-12 .key:nth-child(n+7).mi { background: #e6ac06; }
+        .notes-12 .key:nth-child(n+7).fa { background: #429c46; }
+        .notes-12 .key:nth-child(n+7).sol { background: #0394d6; }
+        .notes-12 .key:nth-child(n+7).la { background: #5a31a0; }
+
+        /* --- Player Bar (Bottom) --- */
+        .player-bar {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: var(--bg-card); padding: 12px 20px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.06);
+            border-top: 1px solid var(--card-border);
+            transition: var(--transition); z-index: 1000;
+        }
+
+        .song-info { display: flex; align-items: center; gap: 12px; }
+        .song-thumb { width: 42px; height: 42px; background: #f0f0f0; border-radius: 8px; display: flex; justify-content: center; align-items: center; color: var(--primary-gold); transition: var(--transition); }
+        [data-theme="dark"] .song-thumb { background: #333333; }
+        .song-title { font-weight: 700; font-size: 0.9rem; color: var(--text-dark); transition: var(--transition); }
+
+        .player-controls { display: flex; align-items: center; gap: 20px; font-size: 1.2rem; color: var(--text-dark); transition: var(--transition); }
+        .player-controls i { cursor: pointer; }
+        
+        .play-btn { width: 48px; height: 48px; background: var(--primary-gold); border-radius: 50%; color: white; display: flex; justify-content: center; align-items: center; cursor: pointer; }
+        .play-btn i { font-size: 1.1rem; }
+        .chevron-up { font-size: 1.1rem; color: var(--text-gray); transition: var(--transition); }
+
+        /* --- Empty State --- */
+        .empty-state { text-align: center; padding: 100px 20px 40px; color: var(--text-gray); }
+        .empty-state i { font-size: 4.5rem; margin-bottom: 20px; color: #e0e0e0; transition: var(--transition); }
+        [data-theme="dark"] .empty-state i { color: #333333; }
+        .empty-state h3 { font-size: 1.3rem; font-weight: 700; color: var(--text-dark); margin-bottom: 8px; }
+        .empty-state p { font-size: 0.95rem; line-height: 1.5; }
+
+        /* ========== SCAN SECTION STYLES ========== */
+        .scan-title-section {
+            margin-bottom: 20px;
+        }
+        .scan-title-section h2 {
+            font-size: 1.4rem;
+            color: var(--text-dark);
+        }
+        .scan-title-section p {
+            color: var(--text-gray);
+            font-size: 0.85rem;
+        }
+
+        /* Connected Card */
+        #connected-card {
+            background: var(--scan-orange-light);
+            border: 2px solid var(--primary-gold);
+            border-radius: 20px;
+            padding: 18px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            animation: slideDown 0.4s ease forwards;
+        }
+        .conn-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .check-circle {
+            width: 40px;
+            height: 40px;
+            background: var(--primary-gold);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        .btn-disconnect {
+            background: #fbe9e7;
+            color: #d32f2f;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        [data-theme="dark"] .btn-disconnect {
+            background: #4a2c2a;
+            color: #ff8a80;
+        }
+
+        /* Auto Connect Card */
+        .auto-connect-card {
+            border: 2.5px solid var(--scan-border);
+            border-radius: 20px;
+            padding: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: var(--bg-card);
+            transition: var(--transition);
+        }
+        .auto-connect-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .auto-connect-icon {
+            color: var(--primary-gold);
+            background: var(--scan-orange-light);
+            padding: 10px;
+            border-radius: 50%;
+        }
+        .auto-connect-text h4 {
+            font-size: 0.9rem;
+        }
+        .auto-connect-text p {
+            font-size: 0.75rem;
+            color: var(--text-gray);
+        }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            width: 46px;
+            height: 24px;
+        }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            border-radius: 34px;
+            transition: .4s;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            border-radius: 50%;
+            transition: .4s;
+        }
+        input:checked + .slider {
+            background-color: #000;
+        }
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+        [data-theme="dark"] input:checked + .slider {
+            background-color: var(--primary-gold);
+        }
+
+        /* Scan Button */
+        .btn-stop-scan {
+            width: 100%;
+            background: var(--primary-gold);
+            color: white;
+            border: none;
+            padding: 18px;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .btn-stop-scan:hover {
+            filter: brightness(0.95);
+        }
+
+        /* Device List */
+        .device-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .device-list-header h3 {
+            font-size: 1rem;
+        }
+        .device-count {
+            background: var(--scan-orange-light);
+            color: var(--primary-gold);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .device-card {
+            border: 2px solid var(--scan-border);
+            border-radius: 20px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            transition: var(--transition);
+            background: var(--bg-card);
+        }
+        .device-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .dev-icon {
+            width: 45px;
+            height: 45px;
+            background: #f2f2f2;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #888;
+            transition: var(--transition);
+        }
+        [data-theme="dark"] .dev-icon {
+            background: #333;
+        }
+        .dev-icon.active {
+            border: 1.5px solid var(--primary-gold);
+            color: var(--primary-gold);
+            background: var(--bg-card);
+        }
+        .device-name {
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+        .device-mac {
+            font-size: 0.7rem;
+            font-family: monospace;
+            color: var(--text-gray);
+        }
+        .garlet-badge {
+            background: var(--primary-gold);
+            color: white;
+            font-size: 0.55rem;
+            padding: 2px 5px;
+            border-radius: 4px;
+            margin-left: 6px;
+        }
+        .btn-connect {
+            background: var(--primary-gold);
+            color: white;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 25px;
+            font-weight: 700;
+            cursor: pointer;
+            min-width: 110px;
+            transition: var(--transition);
+        }
+        .btn-connect:active {
+            transform: scale(0.96);
+        }
+
+        /* Loader ring */
+        .loader-ring {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top: 2px solid #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* ===== FILES SECTION ===== */
+        .files-topbar { margin-bottom: 14px; }
+        .files-searchbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-card);
+            border: 1.5px solid var(--input-border);
+            border-radius: 14px;
+            padding: 10px 14px;
+            transition: var(--transition);
+        }
+        .files-searchbox:focus-within { border-color: var(--primary-gold); }
+        .files-searchbox i { color: var(--text-gray); font-size:0.9rem; flex-shrink:0; }
+        .files-searchbox input {
+            flex:1; border:none; background:transparent;
+            font-size:0.9rem; color:var(--text-dark); outline:none;
+        }
+        .files-searchbox input::placeholder { color:var(--text-gray); }
+        .files-filter { color:var(--text-gray); font-size:0.9rem; cursor:pointer; flex-shrink:0; }
+        .files-count { font-size:0.75rem; font-weight:600; color:var(--text-gray); white-space:nowrap; flex-shrink:0; }
+
+        /* Song row */
+        .song-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 13px 14px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--card-shadow);
+        }
+        .song-row:active { transform: scale(0.98); }
+        .song-row.is-playing {
+            background: #fff8ed;
+            border-color: rgba(243,177,55,0.5);
+        }
+        [data-theme="dark"] .song-row.is-playing { background: #2a1f0a; }
+
+        .song-row-num {
+            font-size: 0.82rem; font-weight:600;
+            color: var(--text-gray);
+            min-width: 20px; text-align:center; flex-shrink:0;
+        }
+        .song-row.is-playing .song-row-num { display:none; }
+
+        .eq-anim { display:none; align-items:flex-end; gap:2px; height:18px; min-width:20px; flex-shrink:0; }
+        .song-row.is-playing .eq-anim { display:flex; }
+        .eq-b { width:3px; border-radius:2px; background:var(--primary-gold); }
+        .eq-b:nth-child(1){ height:6px;  animation: eqUp 0.5s ease-in-out infinite alternate; animation-delay:0s; }
+        .eq-b:nth-child(2){ height:14px; animation: eqUp 0.5s ease-in-out infinite alternate; animation-delay:0.18s; }
+        .eq-b:nth-child(3){ height:9px;  animation: eqUp 0.5s ease-in-out infinite alternate; animation-delay:0.34s; }
+        @keyframes eqUp { from{transform:scaleY(0.3)} to{transform:scaleY(1)} }
+
+        .song-row-thumb {
+            width:38px; height:38px; border-radius:10px;
+            background:#f0f0f0; display:flex; align-items:center; justify-content:center;
+            color:var(--text-gray); font-size:0.9rem; flex-shrink:0;
+            transition: var(--transition);
+        }
+        [data-theme="dark"] .song-row-thumb { background:#2a2a2a; }
+        .song-row.is-playing .song-row-thumb { background:var(--primary-gold); color:white; }
+
+        .song-row-info { flex:1; overflow:hidden; }
+        .song-row-name {
+            font-weight:700; font-size:0.93rem; color:var(--text-dark);
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+        }
+        .song-row.is-playing .song-row-name { color:var(--primary-gold); }
+        .song-row-file {
+            font-size:0.72rem; color:var(--text-gray); margin-top:2px;
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+        }
+        .song-row-opts {
+            color:var(--text-gray); padding:4px 6px; cursor:pointer; font-size:1rem; flex-shrink:0;
+        }
+        .song-row.is-playing .song-row-opts { color:var(--primary-gold); }
+
+        /* FAB down */
+        .fab-down {
+            position: fixed; bottom:76px; right:18px;
+            width:40px; height:40px; border-radius:50%;
+            background:var(--primary-gold); color:white;
+            border:none; display:flex; align-items:center; justify-content:center;
+            font-size:0.95rem; box-shadow:0 4px 14px rgba(243,177,55,0.4);
+            cursor:pointer; z-index:500; transition:var(--transition);
+        }
+        .fab-down:active { transform:scale(0.9); }
+
+        /* ===== UPLOAD MP3 SECTION ===== */
+        .mp3-dropzone {
+            border: 2px dashed var(--primary-gold);
+            border-radius: 18px;
+            padding: 36px 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #fffdf7;
+            transition: var(--transition);
+            margin-bottom: 6px;
+        }
+        [data-theme="dark"] .mp3-dropzone { background: #1e1c17; }
+        .mp3-dropzone:hover { background: #fff8ed; }
+        [data-theme="dark"] .mp3-dropzone:hover { background: #2a1f0a; }
+        .drop-icon { font-size:2.4rem; color:var(--primary-gold); margin-bottom:12px; display:block; }
+        .drop-title { font-weight:700; font-size:1rem; color:var(--text-dark); margin-bottom:4px; }
+        .drop-sub { font-size:0.82rem; color:var(--text-gray); }
+
+        .mp3-preview-wrap { margin: 14px 0 0; }
+        .mp3-preview-inner {
+            display:flex; align-items:center; gap:12px;
+            background:#fff8ed; border:1.5px solid var(--primary-gold);
+            border-radius:14px; padding:13px;
+        }
+        [data-theme="dark"] .mp3-preview-inner { background:#2a1f0a; }
+        .mp3-prev-ico {
+            width:40px; height:40px; border-radius:10px;
+            background:var(--primary-gold); color:white;
+            display:flex; align-items:center; justify-content:center;
+            font-size:1.1rem; flex-shrink:0;
+        }
+        .mp3-prev-info { flex:1; overflow:hidden; }
+        .mp3-prev-name { font-weight:700; font-size:0.88rem; color:var(--text-dark); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .mp3-prev-size { font-size:0.72rem; color:var(--text-gray); margin-top:2px; }
+        .mp3-prev-clear {
+            background:none; border:none; color:var(--text-gray);
+            font-size:1rem; cursor:pointer; padding:4px; flex-shrink:0;
+        }
+
+        .btn-upload-mp3 {
+            width:100%; padding:16px; border-radius:30px; border:none;
+            background:var(--primary-gold); color:white;
+            font-weight:700; font-size:1rem; margin-top:16px;
+            cursor:pointer; display:flex; align-items:center;
+            justify-content:center; gap:8px; transition:var(--transition);
+        }
+        .btn-upload-mp3:active { transform:scale(0.97); filter:brightness(0.95); }
+        .btn-upload-mp3:disabled { background:#ccc; cursor:not-allowed; }
+
+        /* Toast */
+        .g-toast {
+            position:fixed; bottom:78px; left:50%;
+            transform: translateX(-50%) translateY(16px);
+            background:#222; color:#fff;
+            padding:10px 22px; border-radius:22px;
+            font-size:0.85rem; font-weight:500;
+            z-index:9999; opacity:0;
+            transition:opacity 0.25s, transform 0.25s;
+            pointer-events:none; white-space:nowrap;
+        }
+        .g-toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
+    </style>
+</head>
+<body data-theme="light">
+
+    <!-- ==================== AUTH SCREEN ==================== -->
+    <div id="auth-screen">
+
+        <!-- LOGIN -->
+        <div id="login-section" class="auth-container active">
+            <div class="auth-header">
+                <div class="auth-logo-circle">
+                    <svg width="32" height="32" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                </div>
+                <h1 class="auth-h1">Garlet Music</h1>
+                <p class="auth-sub">Sign in to access your music library</p>
+            </div>
+            <div class="auth-card">
+                <div class="auth-input-group">
+                    <label class="auth-label">Email</label>
+                    <div class="auth-input-wrap">
+                        <svg class="auth-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                        <input class="auth-input" type="email" id="login-email" placeholder="you@example.com">
+                    </div>
+                </div>
+                <div class="auth-input-group">
+                    <label class="auth-label">Password</label>
+                    <div class="auth-input-wrap">
+                        <svg class="auth-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <input class="auth-input" type="password" id="pw-login" placeholder="Password">
+                        <div class="auth-eye" onclick="authToggleEye('pw-login','eye-login-svg')">
+                            <svg id="eye-login-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </div>
+                    </div>
+                </div>
+                <button class="auth-btn" id="signInBtn" onclick="doSignIn()">
+                    <span id="signInLabel">Sign In</span>
+                    <div class="spin-ring" id="signInSpinner"></div>
+                </button>
+            </div>
+            <div class="auth-footer">Don't have an account? <span onclick="authNav('register')">Sign Up</span></div>
+        </div>
+
+        <!-- REGISTER -->
+        <div id="register-section" class="auth-container">
+            <div class="auth-header">
+                <div class="auth-logo-circle">
+                    <svg width="32" height="32" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                </div>
+                <h1 class="auth-h1">Create Account</h1>
+                <p class="auth-sub">Join Garlet Music today</p>
+            </div>
+            <div class="auth-card-reg">
+                <div class="auth-input-group">
+                    <label class="auth-label">Full Name</label>
+                    <div class="auth-input-wrap">
+                        <svg class="auth-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <input class="auth-input" type="text" id="reg-name" placeholder="John Doe">
+                    </div>
+                </div>
+                <div class="auth-input-group">
+                    <label class="auth-label">Email</label>
+                    <div class="auth-input-wrap">
+                        <svg class="auth-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                        <input class="auth-input" type="email" id="reg-email" placeholder="you@example.com">
+                    </div>
+                    <div class="email-alert" id="email-alert">Wajib menggunakan @gmail.com</div>
+                </div>
+                <div class="auth-input-group">
+                    <label class="auth-label">Password</label>
+                    <div class="auth-input-wrap">
+                        <svg class="auth-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <input class="auth-input" type="password" id="passIn" placeholder="Masukkan Password">
+                        <div class="auth-eye" onclick="authToggleEye('passIn','eye-reg-svg')">
+                            <svg id="eye-reg-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </div>
+                    </div>
+                </div>
+                <div class="req-container" id="reqBox">
+                    <p class="req-title">Password harus mengandung:</p>
+                    <div class="req-item" id="r-len"><div class="check-dot"></div>Minimal 8 karakter</div>
+                    <div class="req-item" id="r-cap"><div class="check-dot"></div>Minimal 1 huruf kapital</div>
+                    <div class="req-item" id="r-num"><div class="check-dot"></div>Minimal 1 angka</div>
+                </div>
+                <div class="auth-input-group">
+                    <label class="auth-label">Confirm Password</label>
+                    <div class="auth-input-wrap">
+                        <svg class="auth-field-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <input class="auth-input" type="password" id="confirmIn" placeholder="Ulangi Password">
+                        <div class="auth-eye" onclick="authToggleEye('confirmIn','eye-conf-svg')">
+                            <svg id="eye-conf-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </div>
+                    </div>
+                </div>
+                <button class="auth-btn" onclick="doRegister()">Create Account</button>
+            </div>
+            <div class="auth-footer">Already have an account? <span onclick="authNav('login')">Sign In</span></div>
+        </div>
+
+    </div><!-- end auth-screen -->
+
+    <!-- ==================== LOADING SCREEN ==================== -->
+    <div id="loading-screen">
+        <div class="load-logo-circle">
+            <svg width="36" height="36" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+        </div>
+        <div class="load-title">Garlet Music</div>
+        <div class="load-bar-wrap"><div class="load-bar" id="loadBar"></div></div>
+    </div>
+
+    <header>
+        <div class="brand">
+            <i class="fa-solid fa-music"></i> Garlet Music
+        </div>
+        <div class="header-icons">
+            <i class="fa-solid fa-bluetooth" id="bluetooth-status"></i>
+            <div id="dark-mode-toggle">
+                <i class="fa-solid fa-sun"></i>
+                <span class="letter-a">A</span>
+            </div>
+            <div class="user-avatar" id="userAvatar">?</div>
+        </div>
+    </header>
+
+    <nav>
+        <button class="tab-btn active" data-tab="files">
+            <i class="fa-solid fa-folder"></i> Files
+        </button>
+        <button class="tab-btn" data-tab="upload">
+            <i class="fa-solid fa-upload"></i> Upload
+        </button>
+        <button class="tab-btn" data-tab="piano">
+            <i class="fa-solid fa-keyboard"></i> Piano
+        </button>
+        <button class="tab-btn scan-tab" data-tab="scan">
+            <i class="fa-solid fa-circle-bluetooth"></i> ᯤScan
+        </button>
+    </nav>
+
+    <div class="swipe-container">
+        <div class="content-wrapper" id="contentWrapper">
+            <!-- Files Section -->
+            <div id="files" class="content-section">
+
+                <!-- Search bar -->
+                <div class="files-topbar">
+                    <div class="files-searchbox">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="searchInput" placeholder="Cari file MP3..." oninput="renderFiles()">
+                        <span class="files-filter"><i class="fa-solid fa-sliders"></i></span>
+                        <span class="files-count" id="filesCount">0 files</span>
+                    </div>
+                </div>
+
+                <!-- Song list -->
+                <div id="songListContainer"></div>
+
+                <!-- Empty -->
+                <div id="emptyFiles" class="empty-state">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <h3>Belum ada lagu</h3>
+                    <p>Upload MP3 di tab Upload untuk mulai</p>
+                </div>
+
+                <!-- Floating down button -->
+                <button class="fab-down" id="fabDown" onclick="document.getElementById('files').scrollBy({top:300,behavior:'smooth'})">
+                    <i class="fa-solid fa-chevron-down"></i>
+                </button>
+            </div>
+
+            <!-- Upload Section -->
+            <div id="upload" class="content-section">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-file-arrow-up" style="color:var(--primary-gold);font-size:1.6rem;margin-top:3px;"></i>
+                        <div>
+                            <h2>Upload MP3</h2>
+                            <p>Tambah lagu MP3 ke perpustakaan musik kamu</p>
+                        </div>
+                    </div>
+
+                    <!-- Drop Zone -->
+                    <div class="mp3-dropzone" id="dropZone" onclick="document.getElementById('mp3Input').click()">
+                        <i class="fa-solid fa-music drop-icon"></i>
+                        <p class="drop-title">Ketuk untuk pilih file MP3 / AAC</p>
+                        <p class="drop-sub">atau seret & lepas di sini</p>
+                        <input type="file" id="mp3Input" accept=".mp3,.aac,audio/mpeg,audio/mp3,audio/aac,audio/x-aac" style="display:none;" onchange="onMp3Selected(this)">
+                    </div>
+
+                    <!-- Preview (hidden until file chosen) -->
+                    <div id="mp3Preview" class="mp3-preview-wrap" style="display:none;">
+                        <div class="mp3-preview-inner">
+                            <div class="mp3-prev-ico"><i class="fa-solid fa-music"></i></div>
+                            <div class="mp3-prev-info">
+                                <div class="mp3-prev-name" id="prevFileName">—</div>
+                                <div class="mp3-prev-size" id="prevFileSize">—</div>
+                            </div>
+                            <button class="mp3-prev-clear" onclick="clearMp3()"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Song name input -->
+                    <div class="form-group" style="margin-top:20px;">
+                        <label>Nama Lagu</label>
+                        <input type="text" id="mp3SongName" placeholder="Masukkan nama lagu...">
+                    </div>
+
+                    <!-- Upload Button -->
+                    <button class="btn-upload-mp3" id="btnUploadMp3" onclick="doUploadMp3()">
+                        <i class="fa-solid fa-upload"></i> Tambah ke Files
+                    </button>
+                    <button class="btn-reset" onclick="clearMp3()">Reset</button>
+                </div>
+            </div>
+
+            <!-- Piano Section -->
+            <div id="piano" class="content-section">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-keyboard"></i>
+                        <div>
+                            <h2>Piano Mode</h2>
+                            <p>Play notes directly on your ESP32 device using keyboard or touch</p>
+                        </div>
+                    </div>
+
+                    <div class="piano-controls">
+                        <button class="piano-toggle-btn">● Record</button>
+                        <button class="piano-toggle-btn active" id="btn-6-notes">6 Notes</button>
+                        <button class="piano-toggle-btn" id="btn-12-notes">12 Notes</button>
+                    </div>
+
+                    <div class="piano-container" id="piano-wrapper">
+                        <div class="piano-keys" id="piano-6-notes">
+                            <div class="key do"><span class="not-text">Do</span><div class="binding-circle">A</div></div>
+                            <div class="key re"><span class="not-text">Re</span><div class="binding-circle">S</div></div>
+                            <div class="key mi"><span class="not-text">Mi</span><div class="binding-circle">D</div></div>
+                            <div class="key fa"><span class="not-text">Fa</span><div class="binding-circle">F</div></div>
+                            <div class="key sol"><span class="not-text">Sol</span><div class="binding-circle">G</div></div>
+                            <div class="key la"><span class="not-text">La</span><div class="binding-circle">H</div></div>
+                        </div>
+                        
+                        <div class="piano-keys notes-12" id="piano-12-notes" style="display: none; opacity: 0;">
+                            <div class="key do"><span class="not-text">Do</span><div class="binding-circle">A</div></div>
+                            <div class="key re"><span class="not-text">Re</span><div class="binding-circle">S</div></div>
+                            <div class="key mi"><span class="not-text">Mi</span><div class="binding-circle">D</div></div>
+                            <div class="key fa"><span class="not-text">Fa</span><div class="binding-circle">F</div></div>
+                            <div class="key sol"><span class="not-text">Sol</span><div class="binding-circle">G</div></div>
+                            <div class="key la"><span class="not-text">La</span><div class="binding-circle">H</div></div>
+                            <div class="key do"><span class="not-text">Si</span><div class="binding-circle">A</div></div>
+                            <div class="key re"><span class="not-text">Do</span><div class="binding-circle">S</div></div>
+                            <div class="key mi"><span class="not-text">Mi'</span><div class="binding-circle">D</div></div>
+                            <div class="key fa"><span class="not-text">Fa'</span><div class="binding-circle">F</div></div>
+                            <div class="key sol"><span class="not-text">Sol'</span><div class="binding-circle">G</div></div>
+                            <div class="key la"><span class="not-text">La'</span><div class="binding-circle">H</div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; padding: 10px;">
+                    <h4 style="margin-bottom: 10px;">How to use:</h4>
+                    <ol style="padding-left: 20px; font-size: 0.9rem; color: var(--text-gray); line-height: 1.6;">
+                        <li>Connect your ESP32 device using the button above</li>
+                        <li>Tap the piano keys to play notes on your device</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Scan Section -->
+            <div id="scan" class="content-section">
+                <!-- Connected Card -->
+                <div id="connected-card">
+                    <div class="conn-info">
+                        <div class="check-circle"><i class="fas fa-check"></i></div>
+                        <div>
+                            <h4 style="color:var(--primary-gold)">Connected</h4>
+                            <p id="target-name" style="font-size:0.8rem; font-weight:600;">GARLETMUSIC-042</p>
+                        </div>
+                    </div>
+                    <button class="btn-disconnect" onclick="disconnectDevice()">Disconnect</button>
+                </div>
+
+                <div class="scan-title-section">
+                    <h2>Scan Bluetooth Devices</h2>
+                    <p>Find and connect to your ESP32 GARLET module</p>
+                </div>
+
+                <!-- Auto Connect Card -->
+                <div class="auto-connect-card">
+                    <div class="auto-connect-left">
+                        <div class="auto-connect-icon"><i class="fab fa-bluetooth-b"></i></div>
+                        <div class="auto-connect-text">
+                            <h4>Auto Connect</h4>
+                            <p>Auto connect to last device</p>
+                        </div>
+                    </div>
+                    <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+                </div>
+
+                <!-- Scan Button -->
+                <button class="btn-stop-scan" id="main-scan-btn" onclick="toggleScan()">
+                    <i class="fas fa-square" id="scan-icon" style="font-size:0.7rem;"></i>
+                    <span id="scan-text">Stop Scanning</span>
+                    <div class="loader-ring" id="scan-loader" style="margin-left:auto;"></div>
+                </button>
+
+                <!-- Device List Header -->
+                <div class="device-list-header">
+                    <h3>Available Devices</h3>
+                    <span class="device-count">11 found</span>
+                </div>
+
+                <div id="device-list">
+                    <div class="device-card">
+                        <div class="device-info">
+                            <div class="dev-icon"><i class="fab fa-bluetooth-b"></i></div>
+                            <div>
+                                <div class="device-name">Unknown Device</div>
+                                <div class="device-mac">6C:37:1F:EE:25:22</div>
+                            </div>
+                        </div>
+                        <button class="btn-connect" onclick="connectDevice(this, 'Unknown Device')">Connect</button>
+                    </div>
+                    
+                    <div class="device-card">
+                        <div class="device-info">
+                            <div class="dev-icon active"><i class="fab fa-bluetooth-b"></i></div>
+                            <div>
+                                <div class="device-name">
+                                    GARLETMUSIC-042 
+                                    <span class="garlet-badge">GARLET</span>
+                                </div>
+                                <div class="device-mac">20:E7:C8:AB:92:DE</div>
+                            </div>
+                        </div>
+                        <button class="btn-connect" onclick="connectDevice(this, 'GARLETMUSIC-042')">Connect</button>
+                    </div>
+
+                    <div class="device-card">
+                        <div class="device-info">
+                            <div class="dev-icon"><i class="fab fa-bluetooth-b"></i></div>
+                            <div>
+                                <div class="device-name">Unknown Device</div>
+                                <div class="device-mac">1A:44:EE:99:21:BC</div>
+                            </div>
+                        </div>
+                        <button class="btn-connect" onclick="connectDevice(this, 'Unknown Device')">Connect</button>
+                    </div>
+
+                    <div class="device-card">
+                        <div class="device-info">
+                            <div class="dev-icon"><i class="fab fa-bluetooth-b"></i></div>
+                            <div>
+                                <div class="device-name">Unknown Device</div>
+                                <div class="device-mac">D4:22:FE:10:88:A1</div>
+                            </div>
+                        </div>
+                        <button class="btn-connect" onclick="connectDevice(this, 'Unknown Device')">Connect</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="player-bar">
+        <div class="song-info">
+            <div class="song-thumb"><i class="fa-solid fa-music"></i></div>
+            <p class="song-title">27 BULAN MEI...</p>
+        </div>
+        <div class="player-controls">
+            <i class="fa-solid fa-backward-step"></i>
+            <div class="play-btn"><i class="fa-solid fa-play"></i></div>
+            <i class="fa-solid fa-forward-step"></i>
+            <i class="fa-solid fa-chevron-up chevron-up"></i>
+        </div>
+    </div>
+
+    <script>
+        // ========== SWIPE NAVIGATION ==========
+        const wrapper = document.getElementById('contentWrapper');
+        const sections = ['files', 'upload', 'piano', 'scan'];
+        let currentIndex = 0;
+        let startX = 0;
+        let isSwiping = false;
+
+        function updateActiveTab(index) {
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+                if (i === index) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+            // Slide content
+            wrapper.style.transform = `translateX(-${index * 100}%)`;
+            currentIndex = index;
+        }
+
+        function goToTab(tabId) {
+            const newIndex = sections.indexOf(tabId);
+            if (newIndex !== -1 && newIndex !== currentIndex) {
+                updateActiveTab(newIndex);
+            }
+        }
+
+        // Event listeners untuk tab klik
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const tabId = btn.getAttribute('data-tab');
+                if (tabId) goToTab(tabId);
+            });
+        });
+
+        // Swipe detection
+        wrapper.addEventListener('touchstart', (e) => {
+            startX = e.touches[0].clientX;
+            isSwiping = true;
+        });
+
+        wrapper.addEventListener('touchmove', (e) => {
+            if (!isSwiping) return;
+            const deltaX = e.touches[0].clientX - startX;
+            if (Math.abs(deltaX) > 20) {
+                e.preventDefault(); // Prevent vertical scroll when swiping horizontally
+            }
+        });
+
+        wrapper.addEventListener('touchend', (e) => {
+            if (!isSwiping) return;
+            const endX = e.changedTouches[0].clientX;
+            const deltaX = endX - startX;
+            const threshold = 50;
+            
+            if (Math.abs(deltaX) > threshold) {
+                if (deltaX > 0 && currentIndex > 0) {
+                    // Swipe kanan -> previous
+                    updateActiveTab(currentIndex - 1);
+                } else if (deltaX < 0 && currentIndex < sections.length - 1) {
+                    // Swipe kiri -> next
+                    updateActiveTab(currentIndex + 1);
+                }
+            }
+            isSwiping = false;
+        });
+
+        // ========== PIANO MODE (original) ==========
+        const btn6Notes = document.getElementById('btn-6-notes');
+        const btn12Notes = document.getElementById('btn-12-notes');
+        const piano6 = document.getElementById('piano-6-notes');
+        const piano12 = document.getElementById('piano-12-notes');
+        
+        if(btn6Notes && btn12Notes && piano6 && piano12) {
+            btn6Notes.addEventListener('click', () => {
+                if (btn6Notes.classList.contains('active')) return;
+                btn6Notes.classList.add('active');
+                btn12Notes.classList.remove('active');
+                piano12.style.display = 'none';
+                piano12.style.opacity = '0';
+                piano6.style.display = 'flex';
+                setTimeout(() => { piano6.style.opacity = '1'; }, 10);
+            });
+            
+            btn12Notes.addEventListener('click', () => {
+                if (btn12Notes.classList.contains('active')) return;
+                btn12Notes.classList.add('active');
+                btn6Notes.classList.remove('active');
+                piano6.style.display = 'none';
+                piano6.style.opacity = '0';
+                piano12.style.display = 'flex';
+                setTimeout(() => { piano12.style.opacity = '1'; }, 10);
+            });
+        }
+
+        document.querySelectorAll('.key').forEach(key => {
+            key.addEventListener('click', function() {
+                const note = this.querySelector('.not-text').innerText;
+                console.log('Mainkan not: ' + note);
+            });
+        });
+
+        // ========== DARK MODE ==========
+        const body = document.body;
+        const darkModeBtn = document.getElementById('dark-mode-toggle');
+        darkModeBtn.addEventListener('click', () => {
+            const currentTheme = body.getAttribute('data-theme');
+            const newTheme = (currentTheme === 'light') ? 'dark' : 'light';
+            body.setAttribute('data-theme', newTheme);
+        });
+
+        // ========== SCAN SECTION SCRIPTS ==========
+        let isScanning = true;
+        function toggleScan() {
+            const btn = document.getElementById('main-scan-btn');
+            const text = document.getElementById('scan-text');
+            const icon = document.getElementById('scan-icon');
+            const loader = document.getElementById('scan-loader');
+
+            if (isScanning) {
+                isScanning = false;
+                text.innerText = "Start Scan";
+                icon.className = "fas fa-search";
+                loader.style.display = "none";
+            } else {
+                isScanning = true;
+                text.innerText = "Scanning...";
+                icon.className = "fas fa-spinner fa-spin";
+                setTimeout(() => {
+                    if(isScanning) {
+                        text.innerText = "Stop Scanning";
+                        icon.className = "fas fa-square";
+                        loader.style.display = "block";
+                    }
+                }, 1500);
+            }
+        }
+
+        function connectDevice(btn, name) {
+            btn.innerHTML = '<div class="loader-ring"></div>';
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                btn.innerHTML = 'Connected';
+                btn.disabled = false;
+                btn.style.background = "var(--primary-gold)";
+                
+                document.getElementById('target-name').innerText = name;
+                document.getElementById('connected-card').style.display = 'flex';
+                
+                const card = btn.closest('.device-card');
+                if(card) {
+                    card.style.borderColor = "var(--primary-gold)";
+                    card.style.background = "var(--scan-orange-light)";
+                }
+                
+                document.querySelectorAll('.btn-connect').forEach(b => {
+                    if(b !== btn && b.innerHTML !== 'Connect') {
+                        b.innerHTML = 'Connect';
+                        b.disabled = false;
+                        const otherCard = b.closest('.device-card');
+                        if(otherCard) {
+                            otherCard.style.borderColor = "var(--scan-border)";
+                            otherCard.style.background = "var(--bg-card)";
+                        }
+                    }
+                });
+            }, 1000);
+        }
+
+        function disconnectDevice() {
+            document.getElementById('connected-card').style.display = 'none';
+            document.querySelectorAll('.device-card').forEach(card => {
+                card.style.borderColor = "var(--scan-border)";
+                card.style.background = "var(--bg-card)";
+            });
+            document.querySelectorAll('.btn-connect').forEach(btn => {
+                btn.innerHTML = 'Connect';
+                btn.disabled = false;
+            });
+        }
+
+        // ========== MP3 LIBRARY ==========
+        // Satu array tunggal sebagai sumber kebenaran
+        const mp3Library = [];
+        let nowPlayingId = null;
+        let uidCounter = 1;
+        let currentMp3File = null;
+        let currentAudio = null;
+
+        /* ---------- RENDER FILES ---------- */
+        function renderFiles() {
+            const query = (document.getElementById('searchInput').value || '').toLowerCase();
+            const container = document.getElementById('songListContainer');
+            const emptyEl   = document.getElementById('emptyFiles');
+            const countEl   = document.getElementById('filesCount');
+
+            const list = query
+                ? mp3Library.filter(s => s.name.toLowerCase().includes(query) || s.filename.toLowerCase().includes(query))
+                : mp3Library;
+
+            countEl.textContent = mp3Library.length + ' files';
+
+            if (list.length === 0) {
+                container.innerHTML = '';
+                emptyEl.style.display = '';
+                return;
+            }
+            emptyEl.style.display = 'none';
+
+            container.innerHTML = list.map((song, i) => {
+                const playing = song.id === nowPlayingId;
+                return `
+                <div class="song-row${playing ? ' is-playing' : ''}" id="row-${song.id}" onclick="playSong(${song.id})">
+                    <span class="song-row-num">${mp3Library.indexOf(song) + 1}</span>
+                    <span class="eq-anim">
+                        <span class="eq-b"></span>
+                        <span class="eq-b"></span>
+                        <span class="eq-b"></span>
+                    </span>
+                    <div class="song-row-thumb"><i class="fa-solid fa-music"></i></div>
+                    <div class="song-row-info">
+                        <div class="song-row-name">${song.name}</div>
+                        <div class="song-row-file"><i class="fa-solid fa-compact-disc" style="font-size:.6rem;margin-right:3px;"></i>${song.filename}</div>
+                    </div>
+                    <div class="song-row-opts" onclick="event.stopPropagation();optionSong(${song.id})">
+                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                    </div>
+                </div>`;
+            }).join('');
+
+            // Update player bar title
+            if (nowPlayingId !== null) {
+                const s = mp3Library.find(x => x.id === nowPlayingId);
+                if (s) {
+                    const t = s.name;
+                    document.querySelector('.song-title').textContent = t.length > 20 ? t.slice(0,20)+'...' : t;
+                }
+            }
+        }
+
+        /* ---------- PLAY ---------- */
+        function playSong(id) {
+            const song = mp3Library.find(s => s.id === id);
+            if (!song) return;
+
+            // Stop current
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+            }
+
+            nowPlayingId = id;
+
+            // Play if has blob URL
+            if (song.url) {
+                currentAudio = new Audio(song.url);
+                currentAudio.play().catch(() => {});
+                currentAudio.onended = () => {
+                    // Auto next
+                    const idx = mp3Library.indexOf(song);
+                    if (idx + 1 < mp3Library.length) playSong(mp3Library[idx+1].id);
+                };
+            }
+
+            // Update player bar icon
+            document.querySelector('.play-btn i').className = 'fa-solid fa-pause';
+            document.querySelector('.song-thumb i').className = 'fa-solid fa-music';
+
+            renderFiles();
+        }
+
+        /* ---------- OPTIONS ---------- */
+        function optionSong(id) {
+            const song = mp3Library.find(s => s.id === id);
+            if (!song) return;
+            if (confirm('Hapus "' + song.name + '"?')) {
+                // Revoke object URL to free memory
+                if (song.url) URL.revokeObjectURL(song.url);
+                const idx = mp3Library.findIndex(s => s.id === id);
+                mp3Library.splice(idx, 1);
+                if (nowPlayingId === id) {
+                    nowPlayingId = null;
+                    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+                    document.querySelector('.play-btn i').className = 'fa-solid fa-play';
+                    document.querySelector('.song-title').textContent = '—';
+                }
+                renderFiles();
+                toast('Lagu dihapus');
+            }
+        }
+
+        /* ---------- MP3 SELECT ---------- */
+        function onMp3Selected(input) {
+            const file = input.files[0];
+            if (!file) return;
+            currentMp3File = file;
+
+            // Show preview
+            document.getElementById('prevFileName').textContent = file.name;
+            document.getElementById('prevFileSize').textContent =
+                (file.size / 1024 / 1024).toFixed(2) + ' MB · MP3';
+            document.getElementById('mp3Preview').style.display = '';
+
+            // Auto-fill name
+            const nameInput = document.getElementById('mp3SongName');
+            if (!nameInput.value.trim()) {
+                nameInput.value = file.name.replace(/\.mp3$/i, '').toUpperCase();
+            }
+
+            // Hide dropzone text to show preview cleaner
+            document.getElementById('dropZone').style.display = 'none';
+        }
+
+        function clearMp3() {
+            currentMp3File = null;
+            document.getElementById('mp3Input').value = '';
+            document.getElementById('mp3SongName').value = '';
+            document.getElementById('mp3Preview').style.display = 'none';
+            document.getElementById('dropZone').style.display = '';
+        }
+
+        /* ---------- DO UPLOAD ---------- */
+        function doUploadMp3() {
+            const name = document.getElementById('mp3SongName').value.trim();
+            if (!currentMp3File) { toast('Pilih file MP3 dulu!'); return; }
+            if (!name) { toast('Isi nama lagu dulu!'); return; }
+
+            // Create object URL so audio can be played
+            const url = URL.createObjectURL(currentMp3File);
+
+            const newSong = {
+                id: uidCounter++,
+                name: name.toUpperCase(),
+                filename: currentMp3File.name,
+                url: url,
+            };
+
+            // Add to top of library
+            mp3Library.unshift(newSong);
+
+            toast('✓ "' + newSong.name + '" berhasil ditambahkan!');
+
+            clearMp3();
+            renderFiles();
+
+            // Switch to Files tab
+            goToTab('files');
+        }
+
+        /* ---------- DRAG & DROP ---------- */
+        const dz = document.getElementById('dropZone');
+        dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.background='#fff0d0'; });
+        dz.addEventListener('dragleave', () => { dz.style.background=''; });
+        dz.addEventListener('drop', e => {
+            e.preventDefault();
+            dz.style.background='';
+            const file = e.dataTransfer.files[0];
+            if (file && (file.type === 'audio/mpeg' || file.type === 'audio/aac' || file.type === 'audio/x-aac' || file.name.endsWith('.mp3') || file.name.endsWith('.aac'))) {
+                // Simulate input
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                const inp = document.getElementById('mp3Input');
+                inp.files = dt.files;
+                onMp3Selected(inp);
+            } else {
+                toast('Hanya file MP3 atau AAC yang didukung');
+            }
+        });
+
+        /* ---------- PLAYER BAR CONTROLS ---------- */
+        document.querySelector('.play-btn').addEventListener('click', () => {
+            if (!currentAudio) return;
+            if (currentAudio.paused) {
+                currentAudio.play();
+                document.querySelector('.play-btn i').className = 'fa-solid fa-pause';
+            } else {
+                currentAudio.pause();
+                document.querySelector('.play-btn i').className = 'fa-solid fa-play';
+            }
+        });
+        document.querySelector('.fa-forward-step').addEventListener('click', () => {
+            if (nowPlayingId === null) return;
+            const idx = mp3Library.findIndex(s => s.id === nowPlayingId);
+            if (idx + 1 < mp3Library.length) playSong(mp3Library[idx+1].id);
+        });
+        document.querySelector('.fa-backward-step').addEventListener('click', () => {
+            if (nowPlayingId === null) return;
+            const idx = mp3Library.findIndex(s => s.id === nowPlayingId);
+            if (idx - 1 >= 0) playSong(mp3Library[idx-1].id);
+        });
+
+        /* ---------- TOAST ---------- */
+        function toast(msg) {
+            let el = document.getElementById('gToast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'gToast';
+                el.className = 'g-toast';
+                document.body.appendChild(el);
+            }
+            el.textContent = msg;
+            el.classList.add('on');
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.classList.remove('on'), 2600);
+        }
+
+        // Init
+        renderFiles();
+
+        // ========== AUTH LOGIC ==========
+        let _registeredUsers = {}; // { email: { name, password } }
+        let _loggedInName = '';
+
+        function authNav(page) {
+            document.querySelectorAll('.auth-container').forEach(c => c.classList.remove('active'));
+            document.getElementById(page + '-section').classList.add('active');
+        }
+
+        function authToggleEye(inputId, svgId) {
+            const inp = document.getElementById(inputId);
+            const svg = document.getElementById(svgId);
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                svg.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>';
+            } else {
+                inp.type = 'password';
+                svg.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+            }
+        }
+
+        // Register email validation
+        document.getElementById('reg-email').addEventListener('input', function() {
+            const alert = document.getElementById('email-alert');
+            alert.style.display = (this.value && !this.value.includes('@gmail.com')) ? 'block' : 'none';
+        });
+
+        // Password requirements
+        document.getElementById('passIn').addEventListener('focus', () => document.getElementById('reqBox').classList.add('show'));
+        document.getElementById('passIn').addEventListener('input', function() {
+            const v = this.value;
+            document.getElementById('r-len').className = v.length >= 8 ? 'req-item met' : 'req-item';
+            document.getElementById('r-cap').className = /[A-Z]/.test(v) ? 'req-item met' : 'req-item';
+            document.getElementById('r-num').className = /[0-9]/.test(v) ? 'req-item met' : 'req-item';
+        });
+
+        function doRegister() {
+            const name  = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim();
+            const pass  = document.getElementById('passIn').value;
+            const conf  = document.getElementById('confirmIn').value;
+
+            if (!name)  { toast('Isi nama lengkap kamu!'); return; }
+            if (!email || !email.includes('@gmail.com')) { toast('Gunakan email @gmail.com'); return; }
+            if (pass.length < 8)      { toast('Password minimal 8 karakter'); return; }
+            if (!/[A-Z]/.test(pass))  { toast('Password butuh huruf kapital'); return; }
+            if (!/[0-9]/.test(pass))  { toast('Password butuh angka'); return; }
+            if (pass !== conf)        { toast('Password tidak cocok!'); return; }
+
+            _registeredUsers[email] = { name, password: pass };
+            toast('Akun berhasil dibuat! Silakan sign in.');
+            authNav('login');
+        }
+
+        function doSignIn() {
+            const email = document.getElementById('login-email').value.trim();
+            const pass  = document.getElementById('pw-login').value;
+
+            // Allow any login (demo mode) — just need email + password filled
+            if (!email || !pass) { toast('Isi email dan password!'); return; }
+
+            // Get name: from registered account or derive from email
+            let name = '';
+            if (_registeredUsers[email]) {
+                name = _registeredUsers[email].name;
+            } else {
+                // Derive name from email prefix (before @)
+                name = email.split('@')[0];
+                name = name.charAt(0).toUpperCase() + name.slice(1);
+            }
+
+            _loggedInName = name;
+
+            // Show loading button
+            const btn     = document.getElementById('signInBtn');
+            const label   = document.getElementById('signInLabel');
+            const spinner = document.getElementById('signInSpinner');
+            btn.disabled       = true;
+            label.textContent  = 'Signing in...';
+            spinner.style.display = 'block';
+
+            // Random delay 2–4 seconds
+            const delay = 2000 + Math.random() * 2000;
+
+            setTimeout(() => {
+                // Hide auth
+                const authScreen = document.getElementById('auth-screen');
+                authScreen.classList.add('hidden');
+
+                // Show loading
+                const loadScreen = document.getElementById('loading-screen');
+                const loadBar    = document.getElementById('loadBar');
+                loadScreen.classList.add('show');
+
+                // Animate progress bar over ~1.5s
+                loadBar.style.transition = 'width 1.4s ease';
+                setTimeout(() => { loadBar.style.width = '100%'; }, 50);
+
+                setTimeout(() => {
+                    loadScreen.classList.add('hide');
+                    loadScreen.classList.remove('show');
+
+                    // Remove auth screen from DOM entirely
+                    authScreen.style.display = 'none';
+
+                    // Set avatar initial
+                    const initial = _loggedInName.charAt(0).toUpperCase() || '?';
+                    document.getElementById('userAvatar').textContent = initial;
+
+                }, 1700);
+
+                // Reset button state
+                btn.disabled = false;
+                label.textContent = 'Sign In';
+                spinner.style.display = 'none';
+
+            }, delay);
+        }
+    </script>
+</body>
+</html>
